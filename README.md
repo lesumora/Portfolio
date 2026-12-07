@@ -7,7 +7,7 @@ A personal portfolio for showing projects, internships and certifications to rec
 - A hero with a photo, a short introduction and a résumé download
 - Project cards with a screenshot viewer (arrows, full-size view, keyboard support), captions, a live demo link and a GitHub link
 - Experience, certifications, skills and a short about section
-- A collapsible footer panel that explains how the site itself is deployed
+- A footer bar that stays on screen, with a panel that opens above it to explain how the site itself is deployed
 - Light and dark themes, with the choice remembered between visits
 - A canvas network background with three depth layers, signals that hop between nodes, and a cursor that acts as a node
 - Works on phones, respects `prefers-reduced-motion`, and keeps keyboard focus visible
@@ -116,4 +116,3 @@ The "How this site is deployed" panel in the footer mirrors the workflow. If you
 
 - Background inspiration [Network Topology Mesh Graphic]
 - Icons from [Lucide](https://lucide.dev/icons/)
-- Claude

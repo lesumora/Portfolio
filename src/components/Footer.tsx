@@ -7,7 +7,7 @@ import {
   Upload,
 } from "lucide-react";
 import type { ComponentType } from "react";
-import { useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { deployment, site } from "@/data/site";
 
 interface Step {
@@ -43,49 +43,50 @@ const steps: Step[] = [
 ];
 
 /**
- * Footer with a collapsed "How this site is deployed" panel. It stays out of the way until
- * someone is curious, then shows the CI/CD pipeline that publishes this site to AWS.
+ * Footer bar pinned to the bottom of the screen. The "How this site is deployed" panel is
+ * collapsed by default and opens upward over the page, so the bar itself never changes size.
  */
 export function Footer() {
   const [open, setOpen] = useState(false);
   const panelId = useId();
-  const panelRef = useRef<HTMLDivElement>(null);
+  const rootRef = useRef<HTMLElement>(null);
   const repo = deployment.repo.replace(/\/$/, "");
 
-  const toggle = () => {
-    const next = !open;
-    setOpen(next);
-    if (next) {
-      // Bring the opened panel fully into view once it has finished growing.
-      const reduced = window.matchMedia(
-        "(prefers-reduced-motion: reduce)",
-      ).matches;
-      window.setTimeout(
-        () =>
-          panelRef.current?.scrollIntoView({
-            behavior: reduced ? "auto" : "smooth",
-            block: "nearest",
-          }),
-        reduced ? 0 : 280,
-      );
-    }
-  };
+  // Close with Escape, or by clicking anywhere outside the footer.
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    const onPointer = (e: PointerEvent) => {
+      if (!rootRef.current?.contains(e.target as Node)) setOpen(false);
+    };
+    window.addEventListener("keydown", onKey);
+    window.addEventListener("pointerdown", onPointer);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      window.removeEventListener("pointerdown", onPointer);
+    };
+  }, [open]);
 
   return (
-    <footer className="border-t border-border">
-      <div className="mx-auto max-w-5xl px-6 py-8">
-        <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 font-mono text-xs text-muted">
-          <p>
+    <footer
+      ref={rootRef}
+      className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-bg/95 pb-[env(safe-area-inset-bottom)]"
+    >
+      {/* flex-col-reverse: the bar is first in the DOM (so Tab reaches it first) but sits below the panel. */}
+      <div className="mx-auto flex max-w-5xl flex-col-reverse px-4 sm:px-6">
+        <div className="flex items-center justify-between gap-4 py-3 font-mono text-xs text-muted">
+          <p className="truncate">
             © {new Date().getFullYear()} {site.name}
           </p>
           <button
             type="button"
-            onClick={toggle}
+            onClick={() => setOpen((o) => !o)}
             aria-expanded={open}
             aria-controls={panelId}
-            className="inline-flex items-center gap-1.5 rounded px-1 py-1 transition-colors hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+            className="inline-flex shrink-0 items-center gap-1.5 rounded px-1 py-1 transition-colors hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
           >
-            How this site is deployed
+            <span className="sm:hidden">How site is deployed</span>
+            <span className="hidden sm:inline">How this site is deployed</span>
             <ChevronDown
               className={`size-3.5 transition-transform duration-300 motion-reduce:transition-none ${open ? "rotate-180" : ""}`}
               aria-hidden="true"
@@ -96,19 +97,18 @@ export function Footer() {
         {/* Height animates with the grid-rows trick; `inert` keeps hidden links out of tab order. */}
         <div
           id={panelId}
-          ref={panelRef}
           inert={!open}
           className={`grid transition-[grid-template-rows] duration-300 ease-out motion-reduce:transition-none ${
             open ? "grid-rows-[1fr]" : "grid-rows-[0fr]"
           }`}
         >
-          <div className="overflow-hidden">
-            <div className="mt-6 rounded-xl border border-border bg-card p-6 sm:p-8">
+          <div className="max-h-[min(65dvh,30rem)] overflow-y-auto">
+            <div className="mt-4 mb-1 rounded-xl border border-border bg-card p-6 sm:p-8">
               <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-3">
                 <p className="max-w-xl text-sm leading-relaxed text-muted">
                   Every push to{" "}
                   <code className="font-mono text-[13px]">main</code> builds
-                  this site and publishes it to AWS Cloud. There are no manual
+                  this site and publishes it to AWS. There are no manual
                   uploads.
                 </p>
                 {repo && (
